@@ -14,8 +14,8 @@ export const ReadAloudRpc = Rpc.define({
       input: {
         type: "object",
         properties: {
-          text: { type: "string" },
-          maxChars: { type: "number" },
+          text: { type: "string", maxLength: 50000 },
+          maxChars: { type: "number", minimum: 200, maximum: 50000 },
         },
         required: ["text"],
         additionalProperties: false,

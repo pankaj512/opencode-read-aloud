@@ -17,8 +17,8 @@ TUI.
 - `src/button.tsx` - TUI speaker control.
 - `src/piper.ts` - shared option resolution and Piper CLI argument building.
 - `src/rpc.ts` - typed RPC contract between the GUI/TUI parts and the server.
-- `scripts/setup.mjs` - explicit Piper bootstrap (venv, `pip install piper-tts`,
-  voice download). Never runs during plugin load.
+- `scripts/setup.mjs` - explicit Piper bootstrap (venv, pinned `piper-tts`,
+  validated voice download, private local config write). Never runs during plugin load.
 - `voices/*.MODEL_CARD` - attribution only; the voice model is downloaded at
   setup time and is not stored in the repository or npm package.
 

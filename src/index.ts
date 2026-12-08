@@ -42,61 +42,69 @@ function localSetup(): PluginOptions {
   }
 }
 
-let current: ChildProcess | undefined
+let generation = 0
+let active: { child: ChildProcess; cancel: () => void } | undefined
+let operationQueue: Promise<void> = Promise.resolve()
 
 function stopCurrent() {
-  if (!current) return
+  generation += 1
+  const running = active
+  active = undefined
+  if (!running) return
+  running.cancel()
   try {
-    // Piper runs as a single process; SIGKILL avoids a graceful-shutdown delay.
-    current.kill("SIGKILL")
+    running.child.kill("SIGKILL")
   } catch {
     // It may have already exited.
   }
-  current = undefined
 }
 
-function runPiper(options: Required<PluginOptions>, text: string): Promise<void> {
+function runPiper(options: Required<PluginOptions>, text: string, token: number): Promise<boolean> {
   const args = ["-m", "piper", "--data-dir", options.dataDir, "-m", options.voice]
-
-  if (options.sentenceSilence > 0) {
-    args.push("--sentence-silence", String(options.sentenceSilence))
-  }
+  if (options.sentenceSilence > 0) args.push("--sentence-silence", String(options.sentenceSilence))
   if (options.noNormalize) args.push("--no-normalize")
   args.push("--", text)
 
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<boolean>((resolve) => {
     let child: ChildProcess
     try {
-      // With no output-file option Piper plays through the default audio device.
       child = spawn(options.python, args, { stdio: ["ignore", "ignore", "pipe"] })
-    } catch (error) {
-      reject(error)
+    } catch {
+      resolve(false)
       return
     }
 
-    current = child
-    let stderr = ""
     let settled = false
-    const finish = (error?: Error) => {
+    const settle = (ok: boolean) => {
       if (settled) return
       settled = true
-      if (current === child) current = undefined
-      if (error) reject(error)
-      else resolve()
+      if (active?.child === child) active = undefined
+      resolve(ok)
     }
+    active = { child, cancel: () => settle(false) }
 
-    child.once("error", finish)
+    // Keep stderr drained while bounding retained diagnostics/memory.
+    let stderr = ""
     child.stderr?.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString()
-      if (stderr.length > 2000) stderr = stderr.slice(-2000)
+      stderr = `${stderr}${chunk.toString()}`.slice(-2000)
     })
+    child.once("error", () => settle(false))
     child.once("exit", (code, signal) => {
-      if (signal) finish(new Error(`Piper was interrupted (${signal})`))
-      else if (code === 0) finish()
-      else finish(new Error(`Piper exited with code ${code}${stderr.trim() ? `: ${stderr.trim().slice(-1000)}` : ""}`))
+      if (token !== generation) {
+        settle(false)
+        return
+      }
+      if (signal) settle(false)
+      else settle(code === 0)
     })
-    if (child.exitCode !== null) finish()
+    if (child.exitCode !== null) settle(child.exitCode === 0)
   })
+}
+
+function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  const next = operationQueue.then(operation, operation)
+  operationQueue = next.then(() => undefined, () => undefined)
+  return next
 }
 
 export default Plugin.define({
@@ -115,22 +123,27 @@ export default Plugin.define({
     const registration = await context.rpc.register(ReadAloudRpc, {
       async speak(raw) {
         const input = (raw ?? {}) as SpeakInput
+        if (typeof input.text !== "string" || input.text.length > 50000) return { ok: false }
         const maxChars = numberOption(input.maxChars, options.maxChars, 200, 50000)
-        const text = String(input.text ?? "").trim().slice(0, maxChars)
+        const text = input.text.trim().slice(0, maxChars)
         if (!text) return { ok: false }
 
+        // Invalidate and kill current playback immediately; serialize the replacement.
         stopCurrent()
-        try {
-          await runPiper(options, text)
-          return { ok: true }
-        } catch (error) {
-          stopCurrent()
-          context.log?.("error", `read-aloud: ${String((error as Error)?.message ?? error)}`)
-          return { ok: false }
-        }
+        const token = generation
+        return enqueue(async () => {
+          // A newer speak or stop may have arrived while this request was queued.
+          if (token !== generation) return { ok: false }
+          const ok = await runPiper(options, text, token)
+          if (!ok && token === generation) {
+            context.log?.("error", "read-aloud: Piper could not play the requested text")
+          }
+          return { ok }
+        })
       },
       async stop() {
         stopCurrent()
+        // Any queued speak carries an earlier token and will be discarded.
         return { ok: true }
       },
     })

@@ -63,7 +63,7 @@ Options:
 - `--python PATH`: Python 3.9–3.13 executable (default `python3`).
 - `--venv PATH`: venv directory (default `~/.piper-env`).
 - `--voices PATH`: Piper voice directory (default `~/.piper-env/voices`).
-- `--voice NAME`: voice identifier (default `en_US-lessac-medium`).
+- `--voice NAME`: Piper identifier (default `en_US-lessac-medium`); only letters, digits, underscores, and hyphens are accepted to prevent path traversal.
 
 Setup writes the resulting `python`, `dataDir`, and `voice` paths to `~/.config/opencode/read-aloud.json`. You can instead set `OPENCODE_READ_ALOUD_SETUP` to point to another JSON config file.
 
@@ -151,7 +151,8 @@ Piper TTS itself is licensed under GPL-3.0-or-later. This plugin's source code i
 - `npm run build` builds the Desktop GUI bundle.
 - `npm run setup` provisions Piper and downloads the default voice for local testing.
 - Before publishing, run `npm install` and `npm run build`; verify plugin exports and test installation against the target OpenCode release.
-- Publish to npm and create a GitHub release separately. Do not include `.piper-setup.json`, the user's Piper venv, voice models, or `node_modules` in the package.
+- Create a GitHub release from a `v*` tag; the workflow uses the `release` GitHub Environment and requires reviewers to be configured there. Its GitHub Actions are pinned to immutable commit SHAs. npm publishing is intentionally not automated.
+- Do not include the user's Piper venv, voice models, `node_modules`, or local setup config in the package.
 
 ## License
 
