@@ -1,0 +1,22 @@
+# Model card for lessac (medium)
+
+- Language: en_US (English, United States)
+- Speakers: 1
+- Quality: medium
+- Sample rate: 22,050 Hz
+
+## Dataset
+
+- Source: https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/
+- Dataset license: https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html
+
+## Training
+
+Trained from scratch.
+
+## Model repository
+
+The model and matching `.onnx.json` configuration are downloaded at setup time from:
+https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium
+
+This repository does not redistribute the model files. Review the upstream model card, source dataset license, and upstream repository terms before redistributing or using the voice in a different context.

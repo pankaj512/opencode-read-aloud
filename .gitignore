@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.piper-setup.json
+.piper-env/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.DS_Store
