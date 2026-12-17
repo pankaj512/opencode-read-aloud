@@ -1,21 +1,21 @@
 # OpenCode Read Aloud
 
-Read OpenCode responses aloud with [Piper](https://github.com/OHF-Voice/piper1-gpl), a local neural text-to-speech engine. This plugin supports **OpenCode Desktop** and the **OpenCode TUI**, reads the latest assistant response, and can speak a selected passage in Desktop.
+Read OpenCode responses aloud with [Piper](https://github.com/OHF-Voice/piper1-gpl), a local neural text-to-speech engine. This plugin supports **OpenCode Desktop** and the **OpenCode TUI**, and reads the latest assistant response or a specific message aloud.
 
 Speech synthesis runs locally through Piper and plays through the machine's default audio device. The plugin does not send response text to an online TTS service.
 
 ## Features
 
 - Desktop composer pill to read the latest assistant response or stop playback.
-- Desktop floating speaker button next to selected text; clicking it reads the selection.
+- Desktop context menu: right-click any assistant message and choose **🔊 Read aloud**.
 - TUI speaker button, `/tts` commands, and optional automatic reading.
 - Piper's `--sentence-silence` and `--no-normalize` options.
 - Default voice: `en_US-lessac-medium`, downloaded during explicit setup (not stored in this Git repo or npm package).
 
 ## Requirements
 
-- OpenCode with the plugin SDK compatible with `@opencode/plugin` 2.3.
-- Node.js 20 or later (for the setup script and build).
+- OpenCode 2.6.0 or later; the Desktop GUI part uses the Psychoscript plugin format introduced in that release.
+- Node.js 20 or later (for the setup script).
 - Python 3.9–3.13 available on PATH, or a compatible Python executable passed using `--python`.
 - Internet access for the one-time Piper install and default voice download.
 - An audio output device supported by Piper/ONNX Runtime.
@@ -48,7 +48,7 @@ Piper TTS 1.9.0 declares Python `>=3.9` and publishes classifiers through 3.13. 
    npm run setup
    ```
 
-3. Restart/reload OpenCode. The server plugin and TUI use the saved Piper paths; Desktop sends speech requests to the server plugin over RPC.
+3. Restart/reload OpenCode. The server plugin and TUI use the saved Piper paths; Desktop sends speech requests to the server plugin over RPC. On first load, OpenCode Desktop asks you to enable the plugin and approve its `server-write` capability, which lets the Desktop GUI call the plugin's own RPC methods; approve it to use the Desktop pill.
 
 The default voice model is about 63 MB. `npm run setup` is safe to run again; it reuses the virtualenv and only downloads the voice if the model/config files are absent.
 
@@ -73,8 +73,10 @@ Setup writes the resulting `python`, `dataDir`, and `voice` paths to `~/.config/
 
 - Click **🔊 Read aloud** above the composer to read the newest assistant answer.
 - While it is speaking, the pill becomes **■ Stop**. Click it to stop Piper immediately.
-- Select text in a response to show a floating speaker button near the selection; click it to read that excerpt.
+- Right-click any assistant message and choose **🔊 Read aloud** to read that message.
 - `/tts` reads the latest answer; `/tts-stop` stops playback.
+
+**Note:** the floating speaker button for selected text that 1.x showed in Desktop is gone in 2.0. OpenCode 2.6's Desktop runtime does not expose timeline text selection to plugins, so a plugin cannot detect what you highlighted.
 
 ### OpenCode TUI
 
@@ -135,10 +137,9 @@ The TUI also accepts these environment variables (they override values saved by 
 git clone https://github.com/pankaj512/opencode-read-aloud.git
 cd opencode-read-aloud
 npm install
-npm run build
 ```
 
-The build bundles the Desktop GUI entry at `dist/gui-experimental.cjs`. The Python environment and voice download are separate; use `npm run setup` only when you want to set up Piper on that machine.
+There is no build step: OpenCode Desktop loads the GUI part (`gui/`) directly as zero-build Psychoscript. The Python environment and voice download are separate; use `npm run setup` only when you want to set up Piper on that machine.
 
 ## Voice license and attribution
 
@@ -148,9 +149,9 @@ Piper TTS itself is licensed under GPL-3.0-or-later. This plugin's source code i
 
 ## Development and releases
 
-- `npm run build` builds the Desktop GUI bundle.
+- The GUI part has no build step; edit `gui/init.js` and `gui/plugin.toml` directly.
 - `npm run setup` provisions Piper and downloads the default voice for local testing.
-- Before publishing, run `npm install` and `npm run build`; verify plugin exports and test installation against the target OpenCode release.
+- Before publishing, run `npm install` and `npm pack --dry-run`; verify plugin exports and test installation against the target OpenCode release.
 - Create a GitHub release from a `v*` tag; the workflow uses the `release` GitHub Environment and requires reviewers to be configured there. Its GitHub Actions are pinned to immutable commit SHAs. npm publishing is intentionally not automated.
 - Do not include the user's Piper venv, voice models, `node_modules`, or local setup config in the package.
 

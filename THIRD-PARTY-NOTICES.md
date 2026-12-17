@@ -30,4 +30,4 @@ See `voices/en_US-lessac-medium.MODEL_CARD` for the captured model card.
 ## Dependencies
 
 Runtime and development dependencies keep their own licenses as published in
-their respective packages (including `solid-js`, `vite`, and `vite-plugin-solid`).
+their respective packages (including `solid-js`, used by the TUI part).

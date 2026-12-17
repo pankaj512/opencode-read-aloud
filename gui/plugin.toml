@@ -1,0 +1,7 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "read-aloud"
+name = "Read Aloud"
+version = "2.0.0"
+contract = "1.20"
+description = "Read the latest assistant response aloud with local Piper TTS"
+capabilities = ["server-write"]

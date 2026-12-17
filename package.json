@@ -1,6 +1,6 @@
 {
   "name": "opencode-read-aloud",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Read OpenCode responses aloud with local Piper text-to-speech, in OpenCode Desktop and the TUI.",
   "type": "module",
   "license": "MIT",
@@ -16,12 +16,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.tsx",
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./rpc": "./src/rpc.ts"
   },
   "files": [
     "src",
-    "dist",
+    "gui",
     "scripts",
     "voices",
     "README.md",
@@ -32,17 +32,13 @@
     "opencode-read-aloud-setup": "scripts/setup.mjs"
   },
   "scripts": {
-    "build": "vite build",
-    "setup": "node scripts/setup.mjs",
-    "prepublishOnly": "npm run build"
+    "setup": "node scripts/setup.mjs"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.3.0"
+    "@opencode/plugin": "^2.6.0"
   },
   "devDependencies": {
-    "solid-js": "^1.9.9",
-    "vite": "^7.1.0",
-    "vite-plugin-solid": "^2.11.8"
+    "solid-js": "^1.9.9"
   },
   "engines": {
     "node": ">=20"

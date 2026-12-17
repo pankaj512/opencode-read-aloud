@@ -23,7 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run build
+      # The GUI part is zero-build Psychoscript; verify the package layout instead.
+      - run: npm pack --dry-run
       - name: Create GitHub release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
