@@ -24,22 +24,32 @@ Piper TTS 1.9.0 declares Python `>=3.9` and publishes classifiers through 3.13. 
 
 ## Install and set up
 
-1. Add the package to your OpenCode config (`~/.config/opencode/opencode.jsonc`):
+1. Install with the OpenCode CLI, which adds the plugin to your global config and installs it:
+
+   ```sh
+   opencode plugin add github:pankaj512/opencode-read-aloud#semver:^2.0.0
+   ```
+
+   Or add it to your OpenCode config (`~/.config/opencode/opencode.jsonc`) manually:
 
    ```jsonc
    {
      "$schema": "https://opencode.ai/config.json",
-     "plugins": ["opencode-read-aloud"]
+     "plugins": ["github:pankaj512/opencode-read-aloud#semver:^2.0.0"]
    }
    ```
 
-   If you already have a config, add only `"opencode-read-aloud"` to its existing `plugins` array.
+   If you already have a config, add only that one string to its existing `plugins` array.
+
+   > **Note:** this plugin is distributed from GitHub, not from npm. The unscoped npm name `opencode-read-aloud` belongs to an unrelated project, so adding the bare name to `plugins` installs the wrong package.
 
 2. Install the package's Piper environment and default voice once. This explicit step creates `~/.piper-env`, installs `piper-tts`, downloads the voice and writes resolved settings to `~/.config/opencode/read-aloud.json`:
 
    ```sh
-   npm exec --yes --package=opencode-read-aloud -- opencode-read-aloud-setup
+   npm_config_allow_git=all npm exec --yes --package=github:pankaj512/opencode-read-aloud -- opencode-read-aloud-setup
    ```
+
+   npm 12 and later refuse to fetch Git dependencies by default (`allow-git=none`); the environment variable opts this one command in. OpenCode itself does not need it — `opencode plugin add` fetches Git packages through its own installer.
 
    From a local clone, setup is:
 
@@ -66,6 +76,22 @@ Options:
 - `--voice NAME`: Piper identifier (default `en_US-lessac-medium`); only letters, digits, underscores, and hyphens are accepted to prevent path traversal.
 
 Setup writes the resulting `python`, `dataDir`, and `voice` paths to `~/.config/opencode/read-aloud.json`. You can instead set `OPENCODE_READ_ALOUD_SETUP` to point to another JSON config file.
+
+## Updating
+
+OpenCode checks this plugin on startup and every 24 hours and installs newer
+versions inside the `^2.0.0` range automatically, then reloads it. You can also
+check or update by hand:
+
+```sh
+opencode plugin check
+opencode plugin update
+```
+
+A range only moves to versions inside it, and if a new version fails to load,
+OpenCode keeps the previous version installed and running. To pin a specific
+release, use an exact tag (`github:pankaj512/opencode-read-aloud#semver:2.1.0`)
+or a commit hash; exact revisions stop auto-updating until you change them.
 
 ## Use it
 
@@ -152,7 +178,8 @@ Piper TTS itself is licensed under GPL-3.0-or-later. This plugin's source code i
 - The GUI part has no build step; edit `gui/init.js` and `gui/plugin.toml` directly.
 - `npm run setup` provisions Piper and downloads the default voice for local testing.
 - Before publishing, run `npm install` and `npm pack --dry-run`; verify plugin exports and test installation against the target OpenCode release.
-- Create a GitHub release from a `v*` tag; the workflow uses the `release` GitHub Environment and requires reviewers to be configured there. Its GitHub Actions are pinned to immutable commit SHAs. npm publishing is intentionally not automated.
+- Create a GitHub release from a `v*` tag; the workflow uses the `release` GitHub Environment and requires reviewers to be configured there. Its GitHub Actions are pinned to immutable commit SHAs.
+- Distribution is from GitHub tags via `#semver:` ranges. The package is not published to npm: the unscoped npm name belongs to an unrelated project. If npm distribution is ever adopted, pick a scoped name (such as `@pankaj512/read-aloud`) and update the install instructions and `opencode.example.jsonc` above.
 - Do not include the user's Piper venv, voice models, `node_modules`, or local setup config in the package.
 
 ## License
